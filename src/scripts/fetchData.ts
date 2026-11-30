@@ -4,7 +4,7 @@ import fs from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 
 import { dirname, resolve } from 'node:path'
-import type { Tag, TripReport } from '@/data/trips'
+import type { Place, Tag, TripReport } from '@/data/trips'
 
 export const SPORTS = {
   cave: 'Spéléologie',
@@ -65,22 +65,26 @@ const computeTripsAndTags = (rawTrips: Record<string, any>[]): [TripReport[], Ta
   }
 
   const trips = rawTrips
-    .map(
-      (trip) =>
-        ({
-          ...trip,
-          tags: uniqBy(
-            [
-              toTag(SPORTS[trip.placeType as TripReport['placeType']]),
-              toTag(trip.tripType),
-              toTag(trip.place.county.replace(/\s(.*)/, '')),
-            ],
-            (tag) => tag.slug
-          ),
-          title: trip.place.name,
-          slug: tripSlugger.slug(`${formateDateIso(trip.tripDate)} ${normalize(trip.place.name)}`),
-        }) as TripReport
-    )
+    .map((trip) => {
+      const places: Place[] = trip.places?.length ? trip.places : [trip.place]
+      const names = places.map(({ name }) => name)
+      const title = names.join(' → ')
+
+      return {
+        ...trip,
+        places,
+        tags: uniqBy(
+          [
+            toTag(SPORTS[trip.placeType as TripReport['placeType']]),
+            toTag(trip.tripType),
+            ...places.map(({ county }) => toTag(county.replace(/\s(.*)/, ''))),
+          ],
+          (tag) => tag.slug
+        ),
+        title,
+        slug: tripSlugger.slug(`${formateDateIso(trip.tripDate)} ${normalize(names.join(' '))}`),
+      } as TripReport
+    })
     .toSorted((a, b) => new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime())
 
   const tags: Tag[] = Object.values(

@@ -22,11 +22,11 @@ export async function generateMetadata(props: {
   const publishedAt = new Date(trip.publishedAt).toISOString()
 
   return generatePageMetadata({
-    title: `${trip.place.name}, le ${formatDateFr(trip.tripDate)} - ${trip.placeType === 'canyon' ? 'Canyonisme' : 'Spéléologie'}`,
+    title: `${trip.title}, le ${formatDateFr(trip.tripDate)} - ${trip.placeType === 'canyon' ? 'Canyonisme' : 'Spéléologie'}`,
     description: `"${trip.quickSummary}" par ${trip.author.firstName}.`,
     keywords: [
       trip.placeType === 'canyon' ? 'canyonisme' : 'spéléologie',
-      trip.place.city,
+      ...new Set(trip.places.map(({ city }) => city)),
       'sortie',
       'compte-rendu',
       ...trip.tags.map((tag) => tag.title),
@@ -81,6 +81,11 @@ export default async function Page(props: { params: Promise<{ trip: string }> })
               </dl>
               <div>
                 <PageTitle>{trip.title}</PageTitle>
+                <p className="mt-2 text-base text-gray-400">
+                  {[...new Set(trip.places.map(({ city, county }) => `${city}, ${county}`))].join(
+                    ' · '
+                  )}
+                </p>
               </div>
               <dl className="py-8">
                 <dt className="sr-only">Participants</dt>
